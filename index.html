@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordle Bit Value Analyzer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #121213;
+            --text-color: #ffffff;
+            --accent-green: #538d4e;
+            --accent-yellow: #b59f3b;
+            --gray-dark: #3a3a3c;
+            --gray-light: #818384;
+            --card-bg: #1a1a1b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 2rem;
+            text-align: center;
+            letter-spacing: -0.02em;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            margin-bottom: 2rem;
+        }
+
+        input {
+            flex: 1;
+            background-color: var(--bg-color);
+            border: 2px solid var(--gray-dark);
+            border-radius: 8px;
+            color: var(--text-color);
+            font-size: 1.5rem;
+            padding: 1rem;
+            text-transform: uppercase;
+            text-align: center;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--gray-light);
+        }
+
+        button {
+            background-color: var(--accent-green);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        #results {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            opacity: 0;
+            /* Hidden initially */
+            transform: translateY(10px);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        #results.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .stat-card {
+            background-color: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 1px solid var(--gray-dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--gray-light);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .highlight-green {
+            color: var(--accent-green);
+        }
+
+        .highlight-yellow {
+            color: var(--accent-yellow);
+        }
+
+        .stat-value-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .quality-label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .answer-indicator {
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 0.3rem 0.7rem;
+            border-radius: 4px;
+            margin-top: 0.5rem;
+            display: inline-block;
+        }
+
+        .is-answer {
+            background: linear-gradient(135deg, #538d4e 0%, #6aaa64 100%);
+            color: white;
+        }
+
+        .not-answer {
+            background: linear-gradient(135deg, #787c7e 0%, #939598 100%);
+            color: white;
+        }
+
+        .info-section {
+            width: 100%;
+            margin-top: 2rem;
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            border: 1px solid var(--gray-dark);
+            padding: 1.5rem;
+        }
+
+        .info-section h2 {
+            font-size: 1.2rem;
+            margin: 0 0 1rem 0;
+            font-weight: 600;
+            color: var(--gray-light);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 0.9rem;
+        }
+
+        .top-words {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .word-chip {
+            background-color: var(--bg-color);
+            padding: 0.5rem;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .word-chip .word {
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+        }
+
+        .word-chip .score {
+            color: var(--gray-light);
+            font-size: 0.8rem;
+            margin-top: 0.25rem;
+        }
+
+        .score-guide {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 0.5rem;
+        }
+
+        .score-bracket {
+            padding: 0.4rem;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 0.8rem;
+        }
+
+        .perfect {
+            background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+            /* Blue/Indigo for Perfect */
+        }
+
+        .excellent {
+            background: linear-gradient(135deg, #538d4e 0%, #6aaa64 100%);
+        }
+
+        .good {
+            background: linear-gradient(135deg, #b59f3b 0%, #c9b458 100%);
+        }
+
+        .okay {
+            background: linear-gradient(135deg, #787c7e 0%, #939598 100%);
+        }
+
+        .terrible {
+            background: linear-gradient(135deg, #cf3838 0%, #e84a4a 100%);
+        }
+
+        /* Tooltip Styles */
+        .tooltip-container {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            cursor: help;
+        }
+
+        .info-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background-color: var(--gray-light);
+            color: var(--card-bg);
+            font-size: 10px;
+            font-weight: bold;
+            margin-top: 8px;
+            /* Push down slightly */
+        }
+
+        .tooltip-text {
+            visibility: hidden;
+            width: 200px;
+            background-color: #000;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.75rem;
+            font-weight: 400;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            pointer-events: none;
+        }
+
+        .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #000 transparent transparent transparent;
+        }
+
+        /* Only show tooltip when hovering the icon */
+        .info-icon:hover+.tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Wordle Word Analyzer</h1>
+        <div id="initStatus" style="font-size: 0.8rem; color: var(--gray-light); margin-bottom: 1rem; height: 1.2em;">
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="guess" maxlength="5" placeholder="Word" autofocus>
+            <button onclick="analyzeWord()">Analyze</button>
+        </div>
+
+        <div id="results">
+            <div class="stat-card">
+                <span class="stat-label">Word Quality Score</span>
+                <div class="stat-value-container">
+                    <span class="stat-value" id="avgBit">-</span>
+                    <span class="quality-label" id="qualityLabel"></span>
+                </div>
+                <div id="answerIndicator"></div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Best Follow-up Word</span>
+                <div class="stat-value-container">
+                    <span class="stat-value" id="followUpWord"
+                        style="text-transform: uppercase; letter-spacing: 0.05em;">-</span>
+                    <span class="quality-label" id="followUpQuality" style="display: none;"></span>
+                </div>
+                <div id="followUpScoreContainer"
+                    style="font-size: 0.9rem; color: var(--gray-light); margin-top: 0.25rem; display: none;">
+                    Score: <span id="followUpScore" style="font-weight: 600; color: var(--text-color);"></span>
+                </div>
+                <div id="followUpIndicator"></div>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <h2>Score Guide</h2>
+            <div class="score-guide">
+                <div class="score-bracket perfect">100 Perfect</div>
+                <div class="score-bracket excellent">90-99 Excellent</div>
+                <div class="score-bracket good">75-90 Good</div>
+                <div class="score-bracket okay">60-75 Okay</div>
+                <div class="score-bracket terrible">&lt;60 Terrible</div>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <h2>Top 20 Best Starting Words <span
+                    style="font-size: 0.75rem; color: var(--gray-light); font-weight: 400;">(All Valid Answers)</span>
+            </h2>
+            <div class="top-words" id="topWords">
+                <div class="word-chip">
+                    <div class="word">Loading...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="word_lists.js"></script>
+    <script>
+        // Word lists imported from word_lists.js
+
+        function getPattern(guess, target) {
+            // Returns a pattern string representing the Wordle result
+            // 2 = Green (correct position), 1 = Yellow (wrong position), 0 = Gray (not in word)
+            const guessArr = guess.split('');
+            const targetArr = target.split('');
+            const pattern = new Array(5).fill(0);
+            const targetUsed = new Array(5).fill(false);
+
+            // First pass: Mark greens
+            for (let i = 0; i < 5; i++) {
+                if (guessArr[i] === targetArr[i]) {
+                    pattern[i] = 2;
+                    targetUsed[i] = true;
+                }
+            }
+
+            // Second pass: Mark yellows
+            for (let i = 0; i < 5; i++) {
+                if (pattern[i] === 0) { // Not already green
+                    for (let j = 0; j < 5; j++) {
+                        if (!targetUsed[j] && guessArr[i] === targetArr[j]) {
+                            pattern[i] = 1;
+                            targetUsed[j] = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            return pattern.join('');
+        }
+
+        // Cache for word entropy scores
+        let entropyCache = new Map();
+        let isCacheReady = false;
+        let lastAnalyzedWord = "";
+
+        function calculateEntropyForWord(word) {
+            const patternCounts = {};
+
+            for (let target of wordList) {
+                const pattern = getPattern(word, target);
+                patternCounts[pattern] = (patternCounts[pattern] || 0) + 1;
+            }
+
+            let entropy = 0;
+            for (let pattern in patternCounts) {
+                const probability = patternCounts[pattern] / wordList.length;
+                entropy -= probability * Math.log2(probability);
+            }
+
+            return entropy;
+        }
+
+        function initializeEntropyCacheChunked() {
+            const statusEl = document.getElementById("initStatus");
+            const totalWords = wordList.length;
+            const chunkSize = 20; // Process 20 words per chunk to keep UI responsive
+            let currentIndex = 0;
+
+            statusEl.innerText = "Initializing analysis engine...";
+
+            function processChunk() {
+                const startTime = performance.now();
+
+                // Process a chunk of words
+                // Run for at most 10ms or until chunk size is reached
+                while (currentIndex < totalWords && performance.now() - startTime < 10) {
+                    const word = wordList[currentIndex];
+                    entropyCache.set(word, calculateEntropyForWord(word));
+                    currentIndex++;
+                }
+
+                // Update progress
+                const progress = Math.round((currentIndex / totalWords) * 100);
+                if (progress < 100) {
+                    statusEl.innerText = `Initializing analysis engine... ${progress}%`;
+                    // Schedule next chunk
+                    setTimeout(processChunk, 0);
+                } else {
+                    isCacheReady = true;
+                    statusEl.innerText = ""; // Clear status when done
+                    console.log("Entropy cache fully initialized");
+
+                    // Auto-refresh if user is waiting for follow-up and hasn't changed the input
+                    const followUpEl = document.getElementById("followUpWord");
+                    const currentInput = document.getElementById("guess").value.toLowerCase();
+
+                    // Use textContent to avoid CSS text-transform issues (innerText might be "INITIALIZING...")
+                    if (document.getElementById("results").classList.contains("visible") &&
+                        followUpEl.textContent === "Initializing..." &&
+                        currentInput === lastAnalyzedWord) {
+                        console.log("Auto-refreshing analysis...");
+                        analyzeWord();
+                    }
+                }
+            }
+
+        // Start processing
+        setTimeout(processChunk, 100);
+    }
+
+    function analyzeWord() {
+        const guessInput = document.getElementById("guess");
+        const guess = guessInput.value.toLowerCase();
+
+        if (guess.length !== 5) {
+            alert("Please enter a 5-letter word.");
+            return;
+        }
+
+        // Validate that the word is in our valid word list
+        if (!allValidWords.has(guess)) {
+            alert("Not a valid word.");
+            return;
+        }
+
+        // Store for auto-refresh logic
+        lastAnalyzedWord = guess;
+
+        // This is fast enough to do on-demand
+        const patternCounts = {};
+        let totalGreens = 0;
+        let totalYellows = 0;
+
+        for (let word of wordList) {
+            const pattern = getPattern(guess, word);
+            patternCounts[pattern] = (patternCounts[pattern] || 0) + 1;
+
+            // Count greens and yellows for average outcome
+            for (let char of pattern) {
+                if (char === '2') totalGreens++;
+                else if (char === '1') totalYellows++;
+            }
+        }
+
+        // Calculate Shannon Entropy
+        const totalWords = wordList.length;
+        let entropy = 0;
+
+        for (let pattern in patternCounts) {
+            const probability = patternCounts[pattern] / totalWords;
+            entropy -= probability * Math.log2(probability);
+        }
+
+        // Normalize entropy to 0-100 scale
+        // Best word "raise" has entropy ~5.878 bits. We scale relative to this.
+        const maxEntropy = 5.878;
+        let normalizedScore = (entropy / maxEntropy) * 100;
+        if (normalizedScore > 100) normalizedScore = 100; // Cap at 100 just in case
+
+        // Calculate best follow-up word (no repeated letters from guess) - OPTIMIZED
+        const guessLetters = new Set(guess.split(''));
+        let bestFollowUp = null;
+        let bestFollowUpScore = -1;
+
+        // If cache isn't ready, we can't efficiently find the best follow-up
+        // We'll show a loading state for that part or skip it
+        const followUpQualityEl = document.getElementById("followUpQuality");
+        const followUpScoreContainer = document.getElementById("followUpScoreContainer");
+        const followUpScoreEl = document.getElementById("followUpScore");
+        const followUpIndicator = document.getElementById("followUpIndicator");
+
+        if (!isCacheReady) {
+            document.getElementById("followUpWord").innerText = "Initializing...";
+            document.getElementById("followUpWord").style.color = "var(--gray-light)";
+            followUpQualityEl.style.display = "none";
+            followUpScoreContainer.style.display = "none";
+            followUpIndicator.innerHTML = "";
+        } else {
+            for (let word of wordList) {
+                const wordLetters = word.split('');
+                const hasOverlap = wordLetters.some(letter => guessLetters.has(letter));
+
+                if (!hasOverlap) {
+                    const followUpEntropy = entropyCache.get(word);
+                    if (followUpEntropy > bestFollowUpScore) {
+                        bestFollowUpScore = followUpEntropy;
+                        bestFollowUp = word;
+                    }
+                }
+            }
+
+            if (bestFollowUp) {
+                document.getElementById("followUpWord").innerText = bestFollowUp;
+                document.getElementById("followUpWord").style.color = "var(--text-color)";
+
+                // Calculate normalized score for follow-up
+                let followUpNormalized = (bestFollowUpScore / maxEntropy) * 100;
+                if (followUpNormalized > 100) followUpNormalized = 100;
+
+                followUpScoreEl.innerText = followUpNormalized.toFixed(1);
+                followUpScoreContainer.style.display = "block";
+
+                // Quality Label
+                let fqText = "";
+                let fqClass = "";
+                if (followUpNormalized >= 99.95) { fqText = "Perfect"; fqClass = "perfect"; }
+                else if (followUpNormalized >= 90) { fqText = "Excellent"; fqClass = "excellent"; }
+                else if (followUpNormalized >= 75) { fqText = "Good"; fqClass = "good"; }
+                else if (followUpNormalized >= 60) { fqText = "Okay"; fqClass = "okay"; }
+                else { fqText = "Terrible"; fqClass = "terrible"; }
+
+                followUpQualityEl.innerText = fqText;
+                followUpQualityEl.className = "quality-label " + fqClass;
+                followUpQualityEl.style.display = "inline-block";
+
+                // Validity Indicator (Always valid since it comes from wordList)
+                followUpIndicator.innerHTML = `
+                        <div class="tooltip-container">
+                            <span class="answer-indicator is-answer">✓ Valid Answer</span>
+                            <span class="info-icon">?</span>
+                            <span class="tooltip-text">This word is in the curated solution list and can appear as a hidden answer.</span>
+                        </div>`;
+            } else {
+                document.getElementById("followUpWord").innerText = "None Found";
+                document.getElementById("followUpWord").style.color = "var(--gray-light)";
+                followUpQualityEl.style.display = "none";
+                followUpScoreContainer.style.display = "none";
+                followUpIndicator.innerHTML = "";
+            }
+        }
+
+        // Update UI for Score
+        document.getElementById("avgBit").innerText = normalizedScore.toFixed(1);
+
+        // Update Quality Label
+        const qualityLabel = document.getElementById("qualityLabel");
+        let qualityText = "";
+        let qualityClass = "";
+
+        if (normalizedScore >= 99.95) {
+            qualityText = "Perfect";
+            qualityClass = "perfect";
+        } else if (normalizedScore >= 90) {
+            qualityText = "Excellent";
+            qualityClass = "excellent";
+        } else if (normalizedScore >= 75) {
+            qualityText = "Good";
+            qualityClass = "good";
+        } else if (normalizedScore >= 60) {
+            qualityText = "Okay";
+            qualityClass = "okay";
+        } else {
+            qualityText = "Terrible";
+            qualityClass = "terrible";
+        }
+
+        qualityLabel.innerText = qualityText;
+        qualityLabel.className = "quality-label " + qualityClass;
+
+        // Check if word is in the answer list
+        const answerIndicator = document.getElementById("answerIndicator");
+        if (wordList.includes(guess)) {
+            answerIndicator.innerHTML = `
+                    <div class="tooltip-container">
+                        <span class="answer-indicator is-answer">✓ Valid Answer</span>
+                        <span class="info-icon">?</span>
+                        <span class="tooltip-text">This word is in the curated solution list and can appear as a hidden answer.</span>
+                    </div>`;
+        } else {
+            answerIndicator.innerHTML = `
+                    <div class="tooltip-container">
+                        <span class="answer-indicator not-answer">⚠ Valid Guess; Not Answer</span>
+                        <span class="info-icon">?</span>
+                        <span class="tooltip-text">This word is accepted as a guess, but cannot come up as an answer.</span>
+                    </div>`;
+        }
+
+        document.getElementById("results").classList.add("visible");
+        }
+
+        // Start background initialization
+        window.addEventListener('DOMContentLoaded', function () {
+            initializeEntropyCacheChunked();
+        });
+
+        // Allow Enter key to trigger analysis
+        document.getElementById("guess").addEventListener("keypress", function (event) {
+            if (event.key === "Enter") {
+                analyzeWord();
+            }
+        });
+
+        // Display top 20 words (Hardcoded for performance)
+        function displayTopWords() {
+            const top20 = [
+                { word: "raise", score: 100.0 },
+                { word: "slate", score: 99.6 },
+                { word: "crate", score: 99.3 },
+                { word: "irate", score: 99.2 },
+                { word: "trace", score: 99.2 },
+                { word: "arise", score: 99.0 },
+                { word: "stare", score: 98.8 },
+                { word: "snare", score: 98.2 },
+                { word: "arose", score: 98.1 },
+                { word: "least", score: 97.9 },
+                { word: "alert", score: 97.8 },
+                { word: "crane", score: 97.7 },
+                { word: "stale", score: 97.6 },
+                { word: "saner", score: 97.5 },
+                { word: "alter", score: 97.2 },
+                { word: "later", score: 97.1 },
+                { word: "react", score: 96.9 },
+                { word: "leant", score: 96.7 },
+                { word: "trade", score: 96.7 },
+                { word: "learn", score: 96.2 }
+            ];
+
+            const topWordsContainer = document.getElementById("topWords");
+            topWordsContainer.innerHTML = top20.map(item => `
+                <div class="word-chip">
+                    <div class="word">${item.word}</div>
+                    <div class="score">${item.score.toFixed(1)}</div>
+                </div>
+            `).join('');
+        }
+
+        // Display top words immediately
+        displayTopWords();
+    </script>
+</body>
+
+</html>
